@@ -51,6 +51,10 @@ const gesturesGrid = document.getElementById('gesturesGrid');
 const fpsCounter = document.getElementById('fpsCounter');
 const gestureCount = document.getElementById('gestureCount');
 const emojiContainer = document.querySelector('.emoji-container');
+const flipCameraBtn = document.getElementById('flipCameraBtn');
+const cameraSubtitle = document.getElementById('cameraSubtitle');
+const subtitleEmoji = document.getElementById('subtitleEmoji');
+const subtitleText = document.getElementById('subtitleText');
 
 // ============================================
 // STATE
@@ -70,6 +74,9 @@ let lastFpsUpdate = 0;
 let currentHoldGesture = null;
 let holdStartTime = 0;
 let confirmedGesture = null;
+
+// Camera facing mode
+let facingMode = 'user'; // 'user' = front, 'environment' = back
 
 // ============================================
 // INITIALISERING
@@ -97,6 +104,7 @@ function setupEventListeners() {
     closeExpandedBtn.addEventListener('click', () => toggleModal(false));
     modalBackdrop.addEventListener('click', () => toggleModal(false));
     clearHistoryBtn.addEventListener('click', clearHistory);
+    flipCameraBtn.addEventListener('click', flipCamera);
 
     // Keyboard shortcut
     document.addEventListener('keydown', (e) => {
@@ -145,7 +153,7 @@ async function startCamera() {
             video: {
                 width: { ideal: 1280 },
                 height: { ideal: 720 },
-                facingMode: 'user'
+                facingMode: facingMode
             }
         });
 
@@ -169,6 +177,7 @@ async function startCamera() {
         isRunning = true;
         cameraOverlay.classList.add('hidden');
         liveBadge.classList.add('visible');
+        flipCameraBtn.classList.add('visible');
         startBtn.classList.add('active');
         btnIcon.textContent = '⏹';
         btnText.textContent = 'Stop Kamera';
@@ -177,6 +186,24 @@ async function startCamera() {
         console.error('Kamera fejl:', error);
         alert('Kunne ikke starte kamera. Tjek venligst tilladelser.');
     }
+}
+
+async function flipCamera() {
+    if (!isRunning) return;
+
+    // Toggle facing mode
+    facingMode = facingMode === 'user' ? 'environment' : 'user';
+
+    // Stop current camera
+    if (camera) {
+        camera.stop();
+    }
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+    }
+
+    // Restart with new facing mode
+    await startCamera();
 }
 
 function stopCamera() {
@@ -191,6 +218,7 @@ function stopCamera() {
     isRunning = false;
     cameraOverlay.classList.remove('hidden');
     liveBadge.classList.remove('visible');
+    flipCameraBtn.classList.remove('visible');
     startBtn.classList.remove('active');
     btnIcon.textContent = '▶';
     btnText.textContent = 'Start Kamera';
@@ -435,6 +463,11 @@ function setDetectionState(state, gestureInfo, value) {
     // Progress bar
     confidenceFill.className = 'progress-fill ' + state;
 
+    // Camera subtitle
+    subtitleEmoji.textContent = gestureInfo.emoji;
+    subtitleText.textContent = gestureInfo.danish;
+    cameraSubtitle.className = 'camera-subtitle visible ' + state;
+
     if (state === 'detecting') {
         const percent = Math.round(value * 100);
         confidenceFill.style.width = `${percent}%`;
@@ -462,6 +495,9 @@ function resetDetectionUI() {
     statusPill.querySelector('.status-text').textContent = 'Venter';
 
     emojiContainer.className = 'emoji-container';
+
+    // Hide camera subtitle
+    cameraSubtitle.className = 'camera-subtitle';
 
     highlightActiveGesture(null);
 

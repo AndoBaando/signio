@@ -250,7 +250,7 @@ body {
     display: none;
     align-items: center;
     gap: var(--space-2);
-    background: var(--accent-500);
+    background: var(--danger-500);
     color: var(--white);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-full);
@@ -306,11 +306,11 @@ body {
 }
 
 .btn-camera.active {
-    background: var(--accent-500);
+    background: var(--danger-500);
 }
 
 .btn-camera.active:hover {
-    background: var(--accent-600);
+    background: var(--danger-600);
 }
 
 .btn-icon {
@@ -567,7 +567,7 @@ body {
     gap: var(--space-1);
     background: none;
     border: none;
-    color: var(--accent-500);
+    color: var(--primary-600);
     font-family: inherit;
     font-size: 0.85rem;
     font-weight: 600;
@@ -576,7 +576,7 @@ body {
 }
 
 .btn-text-only:hover {
-    color: var(--accent-600);
+    color: var(--primary-700);
 }
 
 .btn-text-only .arrow {
@@ -821,32 +821,72 @@ body {
 
 @media (max-width: 640px) {
     .app-container {
-        padding: var(--space-4);
+        padding: var(--space-3);
     }
 
+    /* Kompakt header på mobil */
     .header {
-        padding: var(--space-6) 0;
-        margin-bottom: var(--space-6);
+        padding: var(--space-2) 0;
+        margin-bottom: var(--space-3);
+    }
+
+    .logo {
+        gap: var(--space-2);
+        margin-bottom: 0;
     }
 
     .logo h1 {
-        font-size: 2rem;
+        font-size: 1.5rem;
     }
 
     .logo-icon {
-        font-size: 2rem;
+        font-size: 1.5rem;
+    }
+
+    .tagline {
+        font-size: 0.85rem;
+    }
+
+    /* Mere plads til kamera */
+    .camera-section {
+        gap: var(--space-3);
+    }
+
+    /* Kompakt gesture panel */
+    .gestures-panel {
+        padding: var(--space-3);
+    }
+
+    .panel-header {
+        margin-bottom: var(--space-2);
+    }
+
+    .panel-header h3 {
+        font-size: 0.7rem;
     }
 
     .gestures-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(5, 1fr);
+        gap: var(--space-2);
     }
 
     .gesture-card {
-        padding: var(--space-3) var(--space-2);
+        padding: var(--space-2) var(--space-1);
+        gap: var(--space-1);
     }
 
     .gesture-card .emoji {
-        font-size: 1.5rem;
+        font-size: 1.25rem;
+    }
+
+    .gesture-card .label {
+        font-size: 0.55rem;
+    }
+
+    /* Kompakt knap */
+    .btn-camera {
+        padding: var(--space-3) var(--space-4);
+        font-size: 0.95rem;
     }
 
     .emoji-container {
@@ -873,6 +913,83 @@ body {
 
 @media (max-width: 400px) {
     .gestures-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(5, 1fr);
     }
+
+    .gesture-card .label {
+        display: none;
+    }
+}
+
+/* ============================================
+   CAMERA SUBTITLE OVERLAY
+   ============================================ */
+
+.camera-subtitle {
+    position: absolute;
+    bottom: var(--space-4);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: none;
+    align-items: center;
+    gap: var(--space-2);
+    background: rgba(0, 0, 0, 0.75);
+    color: var(--white);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-lg);
+    font-size: 1.1rem;
+    font-weight: 600;
+    backdrop-filter: blur(4px);
+    max-width: 90%;
+    text-align: center;
+}
+
+.camera-subtitle.visible {
+    display: flex;
+}
+
+.camera-subtitle .subtitle-emoji {
+    font-size: 1.5rem;
+}
+
+.camera-subtitle .subtitle-text {
+    white-space: nowrap;
+}
+
+.camera-subtitle.detecting {
+    background: rgba(245, 158, 11, 0.9);
+}
+
+.camera-subtitle.confirmed {
+    background: rgba(16, 185, 129, 0.9);
+}
+
+/* Camera flip button */
+.btn-flip-camera {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: rgba(0, 0, 0, 0.5);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius-full);
+    font-size: 1.25rem;
+    cursor: pointer;
+    z-index: 10;
+    transition: all var(--transition-base);
+    backdrop-filter: blur(4px);
+}
+
+.btn-flip-camera:hover {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.btn-flip-camera.visible {
+    display: flex;
 }
