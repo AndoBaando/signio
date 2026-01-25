@@ -2,80 +2,144 @@
 <html lang="da">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Signio - Tegnsprogsgenkendelse</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
     <div class="app-container">
-        <!-- Header - Minimal -->
+        <!-- Header -->
         <header class="header">
             <div class="logo">
-                <span class="logo-text">Signio</span>
+                <span class="logo-icon">👋</span>
+                <h1>Signio</h1>
             </div>
-            <button class="btn-icon-only" id="switchCameraBtn" title="Skift kamera">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"></path>
-                    <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="m18 22-3-3 3-3"></path>
-                    <path d="m6 2 3 3-3 3"></path>
-                </svg>
-            </button>
+            <p class="tagline">Tegnsprogsgenkendelse i realtid</p>
         </header>
 
-        <!-- Camera Section - Fullscreen focus -->
-        <main class="camera-section">
-            <div class="camera-container">
-                <video id="video" autoplay playsinline></video>
-                <canvas id="canvas"></canvas>
-
-                <!-- Start overlay -->
-                <div class="camera-overlay" id="cameraOverlay">
-                    <button class="btn-start" id="startBtn">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
-                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                        </svg>
-                        <span>Start kamera</span>
-                    </button>
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Left Column: Camera -->
+            <section class="camera-section">
+                <div class="camera-wrapper">
+                    <div class="camera-container">
+                        <video id="video" autoplay playsinline></video>
+                        <canvas id="canvas"></canvas>
+                        <div class="camera-overlay" id="cameraOverlay">
+                            <div class="overlay-content">
+                                <span class="overlay-icon">📷</span>
+                                <span class="overlay-text">Tryk for at starte</span>
+                            </div>
+                        </div>
+                        <!-- Live indicator -->
+                        <div class="live-badge" id="liveBadge">
+                            <span class="live-dot"></span>
+                            <span>LIVE</span>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Live indicator -->
-                <div class="live-badge" id="liveBadge">
-                    <span class="live-dot"></span>
-                    <span>LIVE</span>
-                </div>
-
-                <!-- Stop button (when recording) -->
-                <button class="btn-stop" id="stopBtn">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                        <rect x="6" y="6" width="12" height="12" rx="2"></rect>
-                    </svg>
+                <button class="btn-camera" id="startBtn">
+                    <span class="btn-icon" id="btnIcon">▶</span>
+                    <span class="btn-text" id="btnText">Start Kamera</span>
                 </button>
 
-                <!-- Subtitle overlay -->
-                <div class="subtitle-container" id="subtitleContainer">
-                    <span class="subtitle-text" id="subtitleText"></span>
+                <!-- Supported Gestures -->
+                <div class="gestures-panel">
+                    <div class="panel-header">
+                        <h3>Understøttede tegn</h3>
+                    </div>
+                    <div class="gestures-grid" id="gesturesGrid">
+                        <!-- Populated by JavaScript -->
+                    </div>
                 </div>
-            </div>
-        </main>
+            </section>
 
-        <!-- Transcript/History - Compact bottom section -->
-        <footer class="transcript-section">
-            <div class="transcript-header">
-                <span class="transcript-label">Samtale</span>
-                <button class="btn-clear" id="clearBtn">Ryd</button>
-            </div>
-            <div class="transcript-content" id="transcriptContent">
-                <span class="transcript-placeholder">Tegnene vises her som tekst...</span>
-            </div>
-        </footer>
+            <!-- Right Column: Dashboard -->
+            <section class="dashboard-section">
+                <!-- Current Detection Card -->
+                <div class="detection-card">
+                    <div class="card-header">
+                        <span class="card-label">Detekteret tegn</span>
+                        <div class="status-pill" id="statusPill">
+                            <span class="status-dot"></span>
+                            <span class="status-text">Venter</span>
+                        </div>
+                    </div>
+
+                    <div class="detection-display">
+                        <div class="emoji-container">
+                            <span class="detection-emoji" id="currentEmoji">👋</span>
+                        </div>
+                        <span class="detection-text" id="currentText">Klar til scanning</span>
+                    </div>
+
+                    <div class="progress-section">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="confidenceFill"></div>
+                        </div>
+                        <span class="progress-label" id="confidenceLabel">Hold tegnet stabilt</span>
+                    </div>
+                </div>
+
+                <!-- History Card -->
+                <div class="history-card">
+                    <div class="card-header">
+                        <span class="card-label">Historik</span>
+                        <button class="btn-text-only" id="expandHistoryBtn">
+                            <span id="expandBtnText">Vis alle</span>
+                            <span class="arrow">→</span>
+                        </button>
+                    </div>
+
+                    <div class="history-list" id="historyList">
+                        <div class="history-empty">
+                            <span class="empty-icon">📝</span>
+                            <span>Ingen tegn registreret endnu</span>
+                        </div>
+                    </div>
+
+                    <!-- Expanded History Modal -->
+                    <div class="history-modal" id="historyExpanded">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3>Fuld historik</h3>
+                                <button class="btn-close" id="closeExpandedBtn">
+                                    <span>✕</span>
+                                </button>
+                            </div>
+                            <div class="modal-body" id="expandedList"></div>
+                            <div class="modal-footer">
+                                <button class="btn-danger" id="clearHistoryBtn">
+                                    <span>🗑</span>
+                                    <span>Ryd historik</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Card -->
+                <div class="stats-card">
+                    <div class="stat-item">
+                        <span class="stat-value" id="fpsCounter">0</span>
+                        <span class="stat-label">FPS</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="gestureCount">0</span>
+                        <span class="stat-label">Tegn i dag</span>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
+
+    <!-- Modal Backdrop -->
+    <div class="modal-backdrop" id="modalBackdrop"></div>
 
     <!-- MediaPipe Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
