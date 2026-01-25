@@ -11,15 +11,15 @@
 }
 
 :root {
-    /* Primary Colors - Vibrant Cyan */
-    --primary-50: #ECFEFF;
-    --primary-100: #CFFAFE;
-    --primary-200: #A5F3FC;
-    --primary-300: #67E8F9;
-    --primary-400: #22D3EE;
-    --primary-500: #06B6D4;
-    --primary-600: #0891B2;
-    --primary-700: #0E7490;
+    /* Primary Colors - Lime Green */
+    --primary-50: #F7FEE7;
+    --primary-100: #ECFCCB;
+    --primary-200: #D9F99D;
+    --primary-300: #BEF264;
+    --primary-400: #A3E635;
+    --primary-500: #84CC16;
+    --primary-600: #65A30D;
+    --primary-700: #4D7C0F;
 
     /* Success - Green */
     --success-50: #ECFDF5;
@@ -35,6 +35,14 @@
     --warning-200: #FDE68A;
     --warning-400: #FBBF24;
     --warning-500: #F59E0B;
+
+    /* Accent - Magenta */
+    --accent-50: #FDF2F8;
+    --accent-100: #FCE7F3;
+    --accent-200: #FBCFE8;
+    --accent-400: #F472B6;
+    --accent-500: #EC4899;
+    --accent-600: #DB2777;
 
     /* Danger - Red */
     --danger-50: #FEF2F2;
@@ -82,7 +90,7 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, #F0FDFA 0%, #E0F7FA 100%);
+    background: linear-gradient(135deg, #F7FEE7 0%, #ECFCCB 100%);
     color: var(--gray-800);
     line-height: 1.5;
     min-height: 100vh;
@@ -242,7 +250,7 @@ body {
     display: none;
     align-items: center;
     gap: var(--space-2);
-    background: var(--danger-500);
+    background: var(--accent-500);
     color: var(--white);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-full);
@@ -298,11 +306,11 @@ body {
 }
 
 .btn-camera.active {
-    background: var(--danger-500);
+    background: var(--accent-500);
 }
 
 .btn-camera.active:hover {
-    background: var(--danger-600);
+    background: var(--accent-600);
 }
 
 .btn-icon {
@@ -559,7 +567,7 @@ body {
     gap: var(--space-1);
     background: none;
     border: none;
-    color: var(--primary-500);
+    color: var(--accent-500);
     font-family: inherit;
     font-size: 0.85rem;
     font-weight: 600;
@@ -568,7 +576,7 @@ body {
 }
 
 .btn-text-only:hover {
-    color: var(--primary-600);
+    color: var(--accent-600);
 }
 
 .btn-text-only .arrow {
