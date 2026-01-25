@@ -1,26 +1,25 @@
-// Signio - Tegnsprogsgenkendelse App
+// Signio - Mobile-First Tegnsprogsgenkendelse
 
 // ============================================
 // KONFIGURATION
 // ============================================
 
 const SUPPORTED_GESTURES = [
-    { id: 'fist', emoji: '✊', label: 'Knyttet hånd', danish: 'Knyttet' },
-    { id: 'open', emoji: '✋', label: 'Åben hånd', danish: 'Åben' },
-    { id: 'thumbs_up', emoji: '👍', label: 'Tommelfinger op', danish: 'Godt' },
-    { id: 'thumbs_down', emoji: '👎', label: 'Tommelfinger ned', danish: 'Dårligt' },
-    { id: 'peace', emoji: '✌️', label: 'Fredstegn', danish: 'Fred' },
-    { id: 'pointing', emoji: '👆', label: 'Peger op', danish: 'Op' },
-    { id: 'ok', emoji: '👌', label: 'OK tegn', danish: 'OK' },
-    { id: 'rock', emoji: '🤘', label: 'Rock tegn', danish: 'Rock' },
-    { id: 'call', emoji: '🤙', label: 'Ring til mig', danish: 'Ring' },
-    { id: 'pinch', emoji: '🤏', label: 'Knib', danish: 'Knib' }
+    { id: 'fist', label: 'Knyttet' },
+    { id: 'open', label: 'Åben' },
+    { id: 'thumbs_up', label: 'Godt' },
+    { id: 'thumbs_down', label: 'Dårligt' },
+    { id: 'peace', label: 'Fred' },
+    { id: 'pointing', label: 'Op' },
+    { id: 'ok', label: 'OK' },
+    { id: 'rock', label: 'Rock' },
+    { id: 'call', label: 'Ring' },
+    { id: 'pinch', label: 'Knib' }
 ];
 
-const MAX_HISTORY_DISPLAY = 5;
-const DETECTION_COOLDOWN = 800;
+const DETECTION_COOLDOWN = 1000; // ms mellem registreringer i transcript
 const MIN_CONFIDENCE = 0.7;
-const HOLD_TIME_REQUIRED = 400;
+const HOLD_TIME_REQUIRED = 500; // ms man skal holde tegnet
 
 // ============================================
 // DOM ELEMENTER
@@ -31,40 +30,25 @@ const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 const cameraOverlay = document.getElementById('cameraOverlay');
 const startBtn = document.getElementById('startBtn');
-const btnIcon = document.getElementById('btnIcon');
-const btnText = document.getElementById('btnText');
+const stopBtn = document.getElementById('stopBtn');
+const switchCameraBtn = document.getElementById('switchCameraBtn');
 const liveBadge = document.getElementById('liveBadge');
-const currentEmoji = document.getElementById('currentEmoji');
-const currentText = document.getElementById('currentText');
-const confidenceFill = document.getElementById('confidenceFill');
-const confidenceLabel = document.getElementById('confidenceLabel');
-const statusPill = document.getElementById('statusPill');
-const historyList = document.getElementById('historyList');
-const expandHistoryBtn = document.getElementById('expandHistoryBtn');
-const expandBtnText = document.getElementById('expandBtnText');
-const historyExpanded = document.getElementById('historyExpanded');
-const expandedList = document.getElementById('expandedList');
-const closeExpandedBtn = document.getElementById('closeExpandedBtn');
-const clearHistoryBtn = document.getElementById('clearHistoryBtn');
-const modalBackdrop = document.getElementById('modalBackdrop');
-const gesturesGrid = document.getElementById('gesturesGrid');
-const fpsCounter = document.getElementById('fpsCounter');
-const gestureCount = document.getElementById('gestureCount');
-const emojiContainer = document.querySelector('.emoji-container');
+const subtitleContainer = document.getElementById('subtitleContainer');
+const subtitleText = document.getElementById('subtitleText');
+const transcriptContent = document.getElementById('transcriptContent');
+const clearBtn = document.getElementById('clearBtn');
 
 // ============================================
 // STATE
 // ============================================
 
-let history = [];
-let totalGestureCount = 0;
+let transcript = [];
 let lastDetectionTime = 0;
 let lastDetectedGesture = null;
 let isRunning = false;
 let camera = null;
 let hands = null;
-let frameCount = 0;
-let lastFpsUpdate = 0;
+let currentFacingMode = 'user'; // 'user' = front, 'environment' = back
 
 // Hold-time tracking
 let currentHoldGesture = null;
@@ -76,32 +60,20 @@ let confirmedGesture = null;
 // ============================================
 
 function init() {
-    renderGesturesGrid();
     setupEventListeners();
     initMediaPipe();
 }
 
-function renderGesturesGrid() {
-    gesturesGrid.innerHTML = SUPPORTED_GESTURES.map(gesture => `
-        <div class="gesture-card" data-gesture="${gesture.id}">
-            <span class="emoji">${gesture.emoji}</span>
-            <span class="label">${gesture.label}</span>
-        </div>
-    `).join('');
-}
-
 function setupEventListeners() {
-    startBtn.addEventListener('click', toggleCamera);
-    cameraOverlay.addEventListener('click', toggleCamera);
-    expandHistoryBtn.addEventListener('click', () => toggleModal(true));
-    closeExpandedBtn.addEventListener('click', () => toggleModal(false));
-    modalBackdrop.addEventListener('click', () => toggleModal(false));
-    clearHistoryBtn.addEventListener('click', clearHistory);
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+    switchCameraBtn.addEventListener('click', switchCamera);
+    clearBtn.addEventListener('click', clearTranscript);
 
-    // Keyboard shortcut
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && historyExpanded.classList.contains('visible')) {
-            toggleModal(false);
+    // Tap on video to stop
+    canvas.addEventListener('click', () => {
+        if (isRunning) {
+            stopCamera();
         }
     });
 }
@@ -131,21 +103,13 @@ function initMediaPipe() {
 // KAMERA
 // ============================================
 
-async function toggleCamera() {
-    if (isRunning) {
-        stopCamera();
-    } else {
-        await startCamera();
-    }
-}
-
 async function startCamera() {
     try {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: {
+                facingMode: currentFacingMode,
                 width: { ideal: 1280 },
-                height: { ideal: 720 },
-                facingMode: 'user'
+                height: { ideal: 720 }
             }
         });
 
@@ -158,7 +122,6 @@ async function startCamera() {
         camera = new Camera(video, {
             onFrame: async () => {
                 await hands.send({ image: video });
-                updateFPS();
             },
             width: video.videoWidth,
             height: video.videoHeight
@@ -169,9 +132,7 @@ async function startCamera() {
         isRunning = true;
         cameraOverlay.classList.add('hidden');
         liveBadge.classList.add('visible');
-        startBtn.classList.add('active');
-        btnIcon.textContent = '⏹';
-        btnText.textContent = 'Stop Kamera';
+        stopBtn.classList.add('visible');
 
     } catch (error) {
         console.error('Kamera fejl:', error);
@@ -191,12 +152,23 @@ function stopCamera() {
     isRunning = false;
     cameraOverlay.classList.remove('hidden');
     liveBadge.classList.remove('visible');
-    startBtn.classList.remove('active');
-    btnIcon.textContent = '▶';
-    btnText.textContent = 'Start Kamera';
+    stopBtn.classList.remove('visible');
+    subtitleContainer.classList.remove('visible');
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    resetDetectionUI();
+    resetDetectionState();
+}
+
+async function switchCamera() {
+    if (isRunning) {
+        stopCamera();
+    }
+
+    // Toggle facing mode
+    currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+
+    // Restart camera with new facing mode
+    await startCamera();
 }
 
 // ============================================
@@ -206,31 +178,37 @@ function stopCamera() {
 function onResults(results) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    // Mirror for front camera
+    const shouldMirror = currentFacingMode === 'user';
+
     ctx.save();
-    ctx.scale(-1, 1);
-    ctx.drawImage(results.image, -canvas.width, 0, canvas.width, canvas.height);
+    if (shouldMirror) {
+        ctx.scale(-1, 1);
+        ctx.drawImage(results.image, -canvas.width, 0, canvas.width, canvas.height);
+    } else {
+        ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+    }
     ctx.restore();
 
     if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
         const landmarks = results.multiHandLandmarks[0];
-        drawHandLandmarks(landmarks);
+        drawHandLandmarks(landmarks, shouldMirror);
         const gesture = recognizeGesture(landmarks);
         if (gesture) {
             updateDetection(gesture);
         } else {
-            resetDetectionUI();
+            hideSubtitle();
         }
     } else {
-        resetDetectionUI();
+        hideSubtitle();
+        resetDetectionState();
     }
 }
 
-function drawHandLandmarks(landmarks) {
-    const mirroredLandmarks = landmarks.map(lm => ({
-        x: 1 - lm.x,
-        y: lm.y,
-        z: lm.z
-    }));
+function drawHandLandmarks(landmarks, shouldMirror) {
+    const processedLandmarks = shouldMirror
+        ? landmarks.map(lm => ({ x: 1 - lm.x, y: lm.y, z: lm.z }))
+        : landmarks;
 
     const connections = [
         [0, 1], [1, 2], [2, 3], [3, 4],
@@ -242,13 +220,13 @@ function drawHandLandmarks(landmarks) {
     ];
 
     // Draw connections
-    ctx.strokeStyle = 'rgba(37, 99, 235, 0.8)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.lineWidth = 2;
     ctx.lineCap = 'round';
 
     connections.forEach(([start, end]) => {
-        const startPoint = mirroredLandmarks[start];
-        const endPoint = mirroredLandmarks[end];
+        const startPoint = processedLandmarks[start];
+        const endPoint = processedLandmarks[end];
 
         ctx.beginPath();
         ctx.moveTo(startPoint.x * canvas.width, startPoint.y * canvas.height);
@@ -257,19 +235,14 @@ function drawHandLandmarks(landmarks) {
     });
 
     // Draw points
-    mirroredLandmarks.forEach((landmark, index) => {
+    processedLandmarks.forEach((landmark, index) => {
         const x = landmark.x * canvas.width;
         const y = landmark.y * canvas.height;
 
         ctx.beginPath();
-        ctx.arc(x, y, 5, 0, 2 * Math.PI);
-        ctx.fillStyle = index === 0 ? '#EF4444' : '#2563EB';
+        ctx.arc(x, y, 4, 0, 2 * Math.PI);
+        ctx.fillStyle = index === 0 ? '#EF4444' : '#FFFFFF';
         ctx.fill();
-
-        // White border
-        ctx.strokeStyle = 'white';
-        ctx.lineWidth = 2;
-        ctx.stroke();
     });
 }
 
@@ -386,191 +359,83 @@ function updateDetection(gesture) {
 
     if (currentHoldGesture === gesture.id) {
         const holdDuration = now - holdStartTime;
-        const holdProgress = Math.min(holdDuration / HOLD_TIME_REQUIRED, 1);
 
         if (holdDuration < HOLD_TIME_REQUIRED) {
-            // Detecting state
-            setDetectionState('detecting', gestureInfo, holdProgress);
+            // Still detecting - show with reduced opacity
+            showSubtitle(gestureInfo.label, 'detecting');
         } else {
-            // Confirmed state
+            // Confirmed!
             if (confirmedGesture !== gesture.id) {
                 confirmedGesture = gesture.id;
+                showSubtitle(gestureInfo.label, 'confirmed');
 
-                // Pulse animation
-                currentEmoji.classList.add('pulse');
-                setTimeout(() => currentEmoji.classList.remove('pulse'), 400);
-
-                // Add to history
+                // Add to transcript
                 if (now - lastDetectionTime > DETECTION_COOLDOWN &&
                     gesture.id !== lastDetectedGesture) {
-                    addToHistory(gestureInfo);
+                    addToTranscript(gestureInfo.label);
                     lastDetectionTime = now;
                     lastDetectedGesture = gesture.id;
-                    totalGestureCount++;
-                    gestureCount.textContent = totalGestureCount;
                 }
+            } else {
+                showSubtitle(gestureInfo.label, 'confirmed');
             }
-            setDetectionState('confirmed', gestureInfo, gesture.confidence);
         }
     } else {
-        // New gesture
+        // New gesture detected
         currentHoldGesture = gesture.id;
         holdStartTime = now;
         confirmedGesture = null;
-        setDetectionState('detecting', gestureInfo, 0);
+        showSubtitle(gestureInfo.label, 'detecting');
     }
 }
 
-function setDetectionState(state, gestureInfo, value) {
-    currentEmoji.textContent = gestureInfo.emoji;
-    currentText.textContent = gestureInfo.danish;
-
-    // Status pill
-    const statusText = statusPill.querySelector('.status-text');
-    statusPill.className = 'status-pill ' + state;
-
-    // Emoji container
-    emojiContainer.className = 'emoji-container ' + state;
-
-    // Progress bar
-    confidenceFill.className = 'progress-fill ' + state;
-
-    if (state === 'detecting') {
-        const percent = Math.round(value * 100);
-        confidenceFill.style.width = `${percent}%`;
-        confidenceLabel.textContent = `Holder tegn... ${percent}%`;
-        statusText.textContent = 'Detekterer';
-    } else {
-        const percent = Math.round(value * 100);
-        confidenceFill.style.width = `${percent}%`;
-        confidenceLabel.textContent = `Sikkerhed: ${percent}%`;
-        statusText.textContent = 'Bekræftet';
-    }
-
-    highlightActiveGesture(gestureInfo.id, state === 'confirmed');
+function showSubtitle(text, state) {
+    subtitleText.textContent = text;
+    subtitleText.className = 'subtitle-text ' + state;
+    subtitleContainer.classList.add('visible');
 }
 
-function resetDetectionUI() {
-    currentEmoji.textContent = '👋';
-    currentText.textContent = 'Klar til scanning';
+function hideSubtitle() {
+    subtitleContainer.classList.remove('visible');
+    resetDetectionState();
+}
 
-    confidenceFill.style.width = '0%';
-    confidenceFill.className = 'progress-fill';
-    confidenceLabel.textContent = 'Hold tegnet stabilt';
-
-    statusPill.className = 'status-pill';
-    statusPill.querySelector('.status-text').textContent = 'Venter';
-
-    emojiContainer.className = 'emoji-container';
-
-    highlightActiveGesture(null);
-
+function resetDetectionState() {
     currentHoldGesture = null;
     holdStartTime = 0;
     confirmedGesture = null;
+}
+
+// ============================================
+// TRANSCRIPT
+// ============================================
+
+function addToTranscript(word) {
+    transcript.push(word);
+    renderTranscript();
+}
+
+function renderTranscript() {
+    if (transcript.length === 0) {
+        transcriptContent.innerHTML = '<span class="transcript-placeholder">Tegnene vises her som tekst...</span>';
+        return;
+    }
+
+    transcriptContent.innerHTML = transcript
+        .map((word, index) => {
+            const isNew = index === transcript.length - 1;
+            return `<span class="transcript-word${isNew ? ' new' : ''}">${word}</span>`;
+        })
+        .join('');
+
+    // Scroll to bottom
+    transcriptContent.scrollTop = transcriptContent.scrollHeight;
+}
+
+function clearTranscript() {
+    transcript = [];
     lastDetectedGesture = null;
-}
-
-function highlightActiveGesture(gestureId, confirmed = true) {
-    document.querySelectorAll('.gesture-card').forEach(card => {
-        const isMatch = card.dataset.gesture === gestureId;
-        card.classList.toggle('active', isMatch && confirmed);
-        card.classList.toggle('pending', isMatch && !confirmed);
-    });
-}
-
-// ============================================
-// HISTORIK
-// ============================================
-
-function addToHistory(gestureInfo) {
-    const entry = {
-        ...gestureInfo,
-        timestamp: new Date()
-    };
-
-    history.unshift(entry);
-    renderHistory();
-}
-
-function renderHistory() {
-    const shortHistory = history.slice(0, MAX_HISTORY_DISPLAY);
-
-    if (shortHistory.length === 0) {
-        historyList.innerHTML = `
-            <div class="history-empty">
-                <span class="empty-icon">📝</span>
-                <span>Ingen tegn registreret endnu</span>
-            </div>
-        `;
-    } else {
-        historyList.innerHTML = shortHistory.map(entry => createHistoryItemHTML(entry)).join('');
-    }
-
-    if (history.length === 0) {
-        expandedList.innerHTML = `
-            <div class="history-empty">
-                <span class="empty-icon">📝</span>
-                <span>Ingen tegn registreret endnu</span>
-            </div>
-        `;
-    } else {
-        expandedList.innerHTML = history.map(entry => createHistoryItemHTML(entry)).join('');
-    }
-
-    expandBtnText.textContent = history.length > MAX_HISTORY_DISPLAY
-        ? `Vis alle (${history.length})`
-        : 'Vis alle';
-}
-
-function createHistoryItemHTML(entry) {
-    const timeStr = entry.timestamp.toLocaleTimeString('da-DK', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-    });
-
-    return `
-        <div class="history-item">
-            <span class="emoji">${entry.emoji}</span>
-            <span class="text">${entry.danish}</span>
-            <span class="time">${timeStr}</span>
-        </div>
-    `;
-}
-
-function toggleModal(show) {
-    historyExpanded.classList.toggle('visible', show);
-    modalBackdrop.classList.toggle('visible', show);
-
-    if (show) {
-        document.body.style.overflow = 'hidden';
-    } else {
-        document.body.style.overflow = '';
-    }
-}
-
-function clearHistory() {
-    history = [];
-    totalGestureCount = 0;
-    gestureCount.textContent = '0';
-    renderHistory();
-    toggleModal(false);
-}
-
-// ============================================
-// FPS
-// ============================================
-
-function updateFPS() {
-    frameCount++;
-    const now = Date.now();
-
-    if (now - lastFpsUpdate >= 1000) {
-        fpsCounter.textContent = frameCount;
-        frameCount = 0;
-        lastFpsUpdate = now;
-    }
+    renderTranscript();
 }
 
 // ============================================
