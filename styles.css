@@ -11,19 +11,20 @@
 }
 
 :root {
-    /* Primary Colors - Vibrant Blue */
-    --primary-50: #EEF4FF;
-    --primary-100: #D9E6FF;
-    --primary-200: #BCD4FF;
-    --primary-300: #8AB8FF;
-    --primary-400: #5090FF;
-    --primary-500: #2563EB;
-    --primary-600: #1D4ED8;
-    --primary-700: #1E40AF;
+    /* Primary Colors - Vibrant Cyan */
+    --primary-50: #ECFEFF;
+    --primary-100: #CFFAFE;
+    --primary-200: #A5F3FC;
+    --primary-300: #67E8F9;
+    --primary-400: #22D3EE;
+    --primary-500: #06B6D4;
+    --primary-600: #0891B2;
+    --primary-700: #0E7490;
 
     /* Success - Green */
     --success-50: #ECFDF5;
     --success-100: #D1FAE5;
+    --success-200: #A7F3D0;
     --success-400: #34D399;
     --success-500: #10B981;
     --success-600: #059669;
@@ -31,6 +32,7 @@
     /* Warning - Amber */
     --warning-50: #FFFBEB;
     --warning-100: #FEF3C7;
+    --warning-200: #FDE68A;
     --warning-400: #FBBF24;
     --warning-500: #F59E0B;
 
@@ -80,7 +82,7 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, var(--gray-50) 0%, var(--gray-100) 100%);
+    background: linear-gradient(135deg, #F0FDFA 0%, #E0F7FA 100%);
     color: var(--gray-800);
     line-height: 1.5;
     min-height: 100vh;
@@ -359,7 +361,7 @@ body {
 }
 
 .gesture-card.active {
-    background: var(--primary-500);
+    background: var(--success-500);
     color: var(--white);
     transform: scale(1.08);
 }
@@ -480,11 +482,13 @@ body {
 }
 
 .emoji-container.detecting {
-    background: var(--warning-50);
+    background: var(--warning-100);
+    box-shadow: 0 0 0 4px var(--warning-200);
 }
 
 .emoji-container.confirmed {
-    background: var(--success-50);
+    background: var(--success-100);
+    box-shadow: 0 0 0 4px var(--success-200);
 }
 
 .detection-emoji {
